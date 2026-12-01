@@ -95,7 +95,7 @@ button.d{font:inherit;color:inherit;border:0;cursor:pointer;display:block;width:
 </head>
 <body>
 <div class="app">
-  <div class="top"><div><h1>จดเงิน</h1><div class="mute" id="mon"></div></div><div class="r"><button class="xl" id="themeBtn" aria-label="สลับธีมสว่าง/มืด">🌗</button><button class="xl" id="xl">⬇ .xlsx</button></div></div>
+  <div class="top"><div><h1>จดเงิน</h1><div class="mute" id="mon"></div></div><div class="r"><button class="xl" id="themeBtn" aria-label="สลับธีมสว่าง/มืด">🌗</button><button class="xl" id="imp">⬆ นำเข้า</button><button class="xl" id="xl">⬇ ส่งออก</button><input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden></div></div>
 
   <section class="view on" id="v-home">
     <div class="seg" id="hseg"><button class="on" data-p="day">วันนี้</button><button data-p="month">เดือนนี้</button></div>
@@ -188,6 +188,15 @@ button.d{font:inherit;color:inherit;border:0;cursor:pointer;display:block;width:
   <input class="field" id="date" type="date" aria-label="วันที่">
   <button class="save" id="save">บันทึกรายการ</button>
   <button class="del" id="del">ลบรายการนี้</button>
+</div></div>
+<div class="sheet" id="impSheet"><div class="panel" role="dialog" aria-label="นำเข้าข้อมูล">
+  <b style="display:block;margin-bottom:6px">นำเข้าข้อมูลจากไฟล์ .xlsx</b>
+  <div id="impInfo" class="mute" style="margin-bottom:14px;white-space:pre-line"></div>
+  <button class="save" id="impMerge" style="margin-bottom:8px">เพิ่มต่อจากข้อมูลเดิม</button>
+  <div class="mute" style="margin:0 0 12px">ข้ามรายการที่ซ้ำกับที่มีอยู่แล้ว</div>
+  <button class="del" id="impReplace" style="display:block;margin-top:0">แทนที่ข้อมูลทั้งหมดด้วยไฟล์นี้</button>
+  <div class="mute" style="margin:6px 0 0">เหมาะกับตอนกู้คืนข้อมูลสำรอง ข้อมูลเดิมในแอป (รวมข้อมูลตัวอย่าง) จะถูกแทนที่</div>
+  <button class="lnk" id="impCancel" style="display:block;margin:12px auto 0">ยกเลิก</button>
 </div></div>
 <div class="toast" id="toast">บันทึกแล้ว</div>
 
@@ -379,6 +388,52 @@ function fAddItem(k){
   toast(dup?`มี "${n}" อยู่แล้ว เลือกให้แล้ว`:`เพิ่ม "${n}" แล้ว`);
 }
 $$('#v-form [data-ok]').forEach(b=>{b.onclick=()=>fAddItem(b.dataset.ok);b.closest('.acc').addEventListener('keydown',e=>{if(e.key==='Enter')fAddItem(b.dataset.ok)})});
+// ===== นำเข้า .xlsx (รูปแบบเดียวกับที่ส่งออก) =====
+let impAll=[],impNew=[];
+const parseDate=v=>{
+  let y,m,d;
+  if(typeof v==='number'){const t=new Date(Math.round((v-25569)*864e5));y=t.getUTCFullYear();m=t.getUTCMonth()+1;d=t.getUTCDate()}
+  else{const t=String(v??'').trim();let a=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+    if(a){y=+a[1];m=+a[2];d=+a[3]}else{a=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(!a)return null;d=+a[1];m=+a[2];y=+a[3]}}
+  if(y>2400)y-=543;
+  const c=new Date(y,m-1,d);return c.getFullYear()===y&&c.getMonth()===m-1&&c.getDate()===d?{y,m,d}:null};
+const parseType=v=>{const t=String(v??'').trim().toLowerCase();if(['รายรับ','รับ','income','inc'].includes(t))return'inc';if(['รายจ่าย','จ่าย','expense','exp'].includes(t))return'exp';return null};
+const parseAmt=v=>typeof v==='number'?v:parseFloat(String(v??'').replace(/[,\s฿]/g,''));
+$('#imp').onclick=()=>{if(typeof XLSX==='undefined')return toast('นำเข้าไฟล์ไม่ได้ในมุมมองนี้');$('#impFile').click()};
+$('#impFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const name=wb.SheetNames.includes('รายการทั้งหมด')?'รายการทั้งหมด':wb.SheetNames[0];
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:''});
+    if(!rows.length)return toast('ไฟล์นี้ไม่มีข้อมูล');
+    if(!['วันที่','ประเภท','จำนวนเงิน'].every(k=>k in rows[0]))return toast('รูปแบบไฟล์ไม่ตรง ใช้ไฟล์ที่ส่งออกจากแอปนี้');
+    const ok=[];let bad=0;
+    rows.forEach(r=>{const dp=parseDate(r['วันที่']),t=parseType(r['ประเภท']),a=parseAmt(r['จำนวนเงิน']);
+      if(!dp||!t||!(a>0)){bad++;return}
+      ok.push({y:dp.y,m:dp.m,d:dp.d,t,a,c:String(r['หมวดหมู่']??'').trim()||'อื่นๆ',n:String(r['ชื่อรายการ']??'').trim(),w:String(r['บัญชี']??'').trim()})});
+    if(!ok.length)return toast('ไม่พบรายการที่นำเข้าได้ในไฟล์');
+    const key=x=>[x.y,x.m,x.d,x.t,x.a,x.c,x.n,x.w||''].join('|'),have={};
+    tx.forEach(x=>{const k=key(x);have[k]=(have[k]||0)+1});
+    let dup=0;impAll=ok;impNew=[];
+    ok.forEach(x=>{const k=key(x);if(have[k]>0){have[k]--;dup++}else impNew.push(x)});
+    $('#impInfo').textContent=`ไฟล์: ${file.name}\nพบ ${ok.length} รายการที่ใช้ได้ · ซ้ำกับข้อมูลเดิม ${dup} · ข้าม ${bad} แถวที่ข้อมูลไม่ถูกต้อง\nข้อมูลเดิมในแอปตอนนี้: ${tx.length} รายการ`;
+    $('#impMerge').textContent=`เพิ่ม ${impNew.length} รายการใหม่`;$('#impMerge').disabled=!impNew.length;$('#impMerge').style.opacity=impNew.length?1:.4;
+    $('#impReplace').textContent='แทนที่ข้อมูลทั้งหมดด้วยไฟล์นี้';$('#impReplace').dataset.arm='';
+    $('#impSheet').classList.add('open');
+  }catch(err){toast('อ่านไฟล์ไม่สำเร็จ')}
+};
+function impApply(list,replace){
+  list.forEach(x=>{if(x.w&&!accts.includes(x.w))accts.push(x.w);if(!getCats(x.t).some(c=>c[0]===x.c))CUS[x.t].push([x.c,'🔖',PAL[CUS[x.t].length%PAL.length]])});
+  const items=list.map(x=>({...x,id:nid++}));
+  tx=replace?items:tx.concat(items);
+  persist();render();fillForm();$('#impSheet').classList.remove('open');
+  toast(`นำเข้า ${items.length} รายการแล้ว`);
+}
+$('#impMerge').onclick=()=>{if(impNew.length)impApply(impNew,false)};
+$('#impReplace').onclick=()=>{const b=$('#impReplace');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=`กดอีกครั้งเพื่อยืนยัน (แทนที่ ${tx.length} รายการเดิม)`;return}impApply(impAll,true)};
+$('#impCancel').onclick=()=>$('#impSheet').classList.remove('open');
+$('#impSheet').onclick=e=>{if(e.target.id==='impSheet')$('#impSheet').classList.remove('open')};
 fillForm();
 render();
 </script>
