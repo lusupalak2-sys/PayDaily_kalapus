@@ -14,7 +14,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.5 'Noto Sans Thai Looped',system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.app{width:100%;max-width:430px;min-height:100vh;position:relative;padding:16px 16px 110px}
+.app{width:100%;max-width:430px;min-height:100vh;position:relative;padding:16px 16px 150px}
 h1{font-size:20px;font-weight:700}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .mute{color:var(--mute);font-size:13px}
@@ -37,11 +37,11 @@ h1{font-size:20px;font-weight:700}
 .tx:last-child{border:0}
 .ic{width:42px;height:42px;border-radius:14px;background:var(--bg);display:grid;place-items:center;font-size:21px;flex:none}
 .tx .t{flex:1;min-width:0}.tx .t div:first-child{font-weight:500}
-.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
 .tabs .tb{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mute);padding:4px}
 .tabs .tb.on{color:var(--ink);font-weight:700}
 .tabs .tb i{font-style:normal;font-size:20px}
-.fab{width:60px;height:60px;border-radius:50%;background:var(--gold);color:#14302A;font-size:32px;font-weight:500;margin:-30px auto 0;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.fab{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom,0px));right:max(16px,calc(50% - 199px));width:56px;height:56px;border-radius:50%;background:var(--gold);color:#14302A;font-size:30px;font-weight:500;box-shadow:0 6px 16px rgba(0,0,0,.28);z-index:6}
 .seg{display:flex;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:12px}
 .seg button{flex:1;padding:8px;border-radius:11px;font-weight:500;color:var(--mute)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -86,6 +86,10 @@ button.d{font:inherit;color:inherit;border:0;cursor:pointer;display:block;width:
 .del{width:100%;padding:12px;margin-top:8px;border-radius:16px;background:transparent;color:var(--exp);border:1px solid var(--exp);font-weight:500;display:none}
 .lnk{color:var(--mute);font-size:13px;text-decoration:underline;padding:4px}
 .top .r{display:flex;gap:8px}
+.fl{display:block;font-weight:500;margin:0 0 6px}
+.acc input,.acc select{min-width:0;flex:1}
+.acc .qb{padding:0 12px;font-size:13px;white-space:nowrap}
+.pv{display:flex;justify-content:space-between;padding:3px 0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -127,6 +131,33 @@ button.d{font:inherit;color:inherit;border:0;cursor:pointer;display:block;width:
     <div class="card" id="cats"></div>
     <div class="card"><div class="mnav" style="margin:0 0 4px"><b>รายรับ-รายจ่ายทั้งปี</b><select class="field" id="cYs" aria-label="เลือกปี" style="flex:none;width:auto"></select></div><svg id="year" viewBox="0 0 372 150" width="100%" role="img" aria-label="กราฟรายเดือน" style="margin-top:8px"></svg><div class="mute" style="text-align:center"><span class="inc">●</span> รายรับ &nbsp; <span class="exp">●</span> รายจ่าย</div></div>
   </section>
+  <section class="view" id="v-form">
+    <div style="margin:2px 2px 12px"><h1 style="font-size:18px">กรอกรายวัน</h1><div class="mute">กรอกครั้งเดียว ระบบบันทึกลงหน้าแรก ปฏิทิน รายการ และสรุปให้เอง</div></div>
+    <div class="card">
+      <label class="fl" for="fDate">วันที่</label>
+      <div class="acc"><input class="field" type="date" id="fDate"><button type="button" class="qb" id="fToday">วันนี้</button><button type="button" class="qb" id="fYest">เมื่อวาน</button></div>
+      <div class="mute" id="fExist"></div>
+    </div>
+    <div class="card">
+      <label class="fl inc" for="fInc">＋ ยอดรายรับ</label>
+      <div class="acc"><input class="field" id="fInc" type="number" inputmode="decimal" min="0" placeholder="0"><select class="field" id="fIncCat" aria-label="หมวดหมู่รายรับ"></select><button type="button" class="qb" data-add="inc" aria-label="เพิ่มหมวดหมู่รายรับ" style="padding:0 14px;font-size:18px">＋</button></div>
+      <div class="acc" id="fAddinc" style="display:none;margin:-4px 0 12px"><input class="field" placeholder="ชื่อหมวดรายรับใหม่" aria-label="ชื่อหมวดรายรับใหม่"><input class="field" placeholder="🙂" maxlength="4" style="width:60px;flex:none;text-align:center" aria-label="ไอคอนอีโมจิ ไม่บังคับ"><button type="button" class="qb" data-ok="inc" style="padding:0 14px">เพิ่ม</button></div>
+      <label class="fl exp" for="fExp">− ยอดรายจ่าย</label>
+      <div class="acc" style="margin-bottom:0"><input class="field" id="fExp" type="number" inputmode="decimal" min="0" placeholder="0"><select class="field" id="fExpCat" aria-label="หมวดหมู่รายจ่าย"></select><button type="button" class="qb" data-add="exp" aria-label="เพิ่มหมวดหมู่รายจ่าย" style="padding:0 14px;font-size:18px">＋</button></div>
+      <div class="acc" id="fAddexp" style="display:none;margin:8px 0 12px"><input class="field" placeholder="ชื่อหมวดรายจ่ายใหม่" aria-label="ชื่อหมวดรายจ่ายใหม่"><input class="field" placeholder="🙂" maxlength="4" style="width:60px;flex:none;text-align:center" aria-label="ไอคอนอีโมจิ ไม่บังคับ"><button type="button" class="qb" data-ok="exp" style="padding:0 14px">เพิ่ม</button></div>
+    </div>
+    <div class="card">
+      <label class="fl" for="fAcct">บัญชี</label>
+      <div class="acc"><select class="field" id="fAcct"></select><button type="button" class="qb" data-add="acct" aria-label="เพิ่มบัญชี" style="padding:0 14px;font-size:18px">＋</button></div>
+      <div class="acc" id="fAddacct" style="display:none;margin:-4px 0 12px"><input class="field" placeholder="ชื่อบัญชีใหม่ เช่น KBank ออมทรัพย์" aria-label="ชื่อบัญชีใหม่ เช่น KBank ออมทรัพย์"><button type="button" class="qb" data-ok="acct" style="padding:0 14px">เพิ่ม</button></div>
+      <label class="fl" for="fNote">บันทึก</label>
+      <input class="field" id="fNote" placeholder="เช่น ขายของหน้าร้าน / เลี้ยงข้าวทีมงาน" style="margin-bottom:0">
+    </div>
+    <div class="card" id="fPrev"></div>
+    <button class="save" id="fSave" type="button">บันทึกลงแอป</button>
+    <div class="card" id="fDone" style="display:none;margin-top:12px"></div>
+  </section>
+
   <section class="view" id="v-all">
     <input class="field" id="q" type="search" placeholder="ค้นหา ชื่อรายการ หมวดหมู่ บัญชี หรือจำนวนเงิน" aria-label="ค้นหา" style="margin-bottom:8px">
     <div class="seg" id="fseg"><button class="on" data-t="all">ทั้งหมด</button><button data-t="exp">รายจ่าย</button><button data-t="inc">รายรับ</button></div>
@@ -139,10 +170,11 @@ button.d{font:inherit;color:inherit;border:0;cursor:pointer;display:block;width:
 <nav class="tabs" aria-label="เมนูหลัก">
   <button class="tb on" data-v="home"><i>🏠</i>หน้าแรก</button>
   <button class="tb" data-v="cal"><i>📅</i>ปฏิทิน</button>
-  <button class="fab" id="add" aria-label="เพิ่มรายการ">+</button>
+  <button class="tb" data-v="form"><i>📝</i>ฟอร์ม</button>
   <button class="tb" data-v="all"><i>🗂️</i>รายการ</button>
   <button class="tb" data-v="sum"><i>📊</i>สรุป</button>
 </nav>
+<button class="fab" id="add" aria-label="เพิ่มรายการ">+</button>
 
 <div class="sheet" id="sheet"><div class="panel" role="dialog" aria-label="เพิ่มรายการ">
   <b id="shTitle" style="display:block;margin-bottom:10px">เพิ่มรายการ</b>
@@ -233,7 +265,7 @@ function render(){
 }
 function seg(id,key,fn){$(id).onclick=e=>{const v=e.target.dataset[key];if(!v)return;$$(id+' button').forEach(b=>b.classList.toggle('on',b===e.target));fn(v);render()}}
 seg('#hseg','p',v=>hp=v);seg('#pseg','p',v=>per=v);seg('#seg','t',v=>sumType=v);seg('#fseg','t',v=>fT=v);
-function go(v){$$('.tb').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));scrollTo(0,0)}
+function go(v){$$('.tb').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='form')fillForm();scrollTo(0,0)}
 $$('.tb[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));$('#toAll').onclick=()=>go('all');
 const opts=(a,sfx='')=>a.map((m,i)=>`<option value="${i+1}">${m}${sfx}</option>`).join('');
 $('#mSel').innerHTML=opts(MFULL);$('#pMon').innerHTML=opts(MFULL);$('#fMon').innerHTML='<option value="0">ทุกเดือน</option>'+opts(MFULL);
@@ -289,6 +321,65 @@ $('#xl').onclick=async()=>{
     toast('ส่งออกแล้ว')
   }catch(e){if(e.code!=='declined')toast('ส่งออกไม่สำเร็จ')}};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
+
+// ===== ฟอร์มกรอกรายวัน =====
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ymd=dt=>`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+let saved=null;
+function fd(){const v=$('#fDate').value;if(!v){const n=new Date();return{y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate()}}const[y,m,d]=v.split('-').map(Number);return{y,m,d}}
+function fillForm(){
+  const keep=(id,html)=>{const el=$(id),v=el.value;el.innerHTML=html;if([...el.options].some(o=>o.value===v))el.value=v};
+  const co=t=>getCats(t).map(c=>`<option value="${esc(c[0])}">${esc(c[1])} ${esc(c[0])}</option>`).join('');
+  keep('#fIncCat',co('inc'));keep('#fExpCat',co('exp'));
+  keep('#fAcct',accts.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join(''));
+  if(!$('#fDate').value)$('#fDate').value=ymd(new Date());
+  fPreview();
+}
+function fPreview(){
+  const{y,m,d}=fd(),i=parseFloat($('#fInc').value)||0,e=parseFloat($('#fExp').value)||0;
+  const ex=tx.filter(x=>x.y===y&&x.m===m&&x.d===d);
+  $('#fExist').textContent=ex.length?`วันที่เลือกมีบันทึกอยู่แล้ว ${ex.length} รายการ · รายรับ ${fmt(sum(ex,'inc'))} · รายจ่าย ${fmt(sum(ex,'exp'))}`:'ยังไม่มีบันทึกในวันที่เลือก';
+  let h='<b>สิ่งที่จะบันทึก</b><div style="margin-top:6px">';
+  if(i>0)h+=`<div class="pv"><span>รายรับ · ${esc($('#fIncCat').value)}</span><span class="num inc">+${fmt(i)}</span></div>`;
+  if(e>0)h+=`<div class="pv"><span>รายจ่าย · ${esc($('#fExpCat').value)}</span><span class="num exp">−${fmt(e)}</span></div>`;
+  h+=(i>0||e>0)?`<div class="pv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><b>คงเหลือของรายการนี้</b><b class="num">${fmt(i-e)}</b></div>`:'<div class="mute">กรอกยอดรายรับหรือรายจ่ายอย่างน้อย 1 ช่อง</div>';
+  $('#fPrev').innerHTML=h+'</div>';
+}
+['#fDate','#fInc','#fExp','#fIncCat','#fExpCat','#fAcct','#fNote'].forEach(q=>['input','change'].forEach(ev=>$(q).addEventListener(ev,()=>{$('#fDone').style.display='none';fPreview()})));
+$('#fToday').onclick=()=>{$('#fDate').value=ymd(new Date());fPreview()};
+$('#fYest').onclick=()=>{const t=new Date();t.setDate(t.getDate()-1);$('#fDate').value=ymd(t);fPreview()};
+$('#fSave').onclick=()=>{
+  const{y,m,d}=fd(),i=parseFloat($('#fInc').value)||0,e=parseFloat($('#fExp').value)||0;
+  if(i<=0&&e<=0){$('#fInc').focus();return toast('กรอกยอดรายรับหรือรายจ่ายอย่างน้อย 1 ช่อง')}
+  const w=$('#fAcct').value,n=$('#fNote').value.trim();let k=0;
+  if(i>0){tx.push({id:nid++,y,m,d,t:'inc',a:i,c:$('#fIncCat').value,n,w});k++}
+  if(e>0){tx.push({id:nid++,y,m,d,t:'exp',a:e,c:$('#fExpCat').value,n,w});k++}
+  persist();render();saved={y,m,d};
+  $('#fInc').value='';$('#fExp').value='';$('#fNote').value='';fPreview();
+  const dn=$('#fDone');dn.style.display='block';
+  dn.innerHTML=`<b>✅ บันทึกแล้ว ${k} รายการ (${d} ${MTH[m-1]} ${y+543})</b><div class="mute" style="margin:4px 0 10px">เพิ่มลงหน้าแรก ปฏิทิน รายการทั้งหมด สรุป และไฟล์ส่งออกแล้ว</div><div class="acc" style="margin:0"><button type="button" class="qb" data-go="cal" style="padding:10px 12px">ดูในปฏิทิน</button><button type="button" class="qb" data-go="all" style="padding:10px 12px">ดูรายการ</button><button type="button" class="qb" data-go="sum" style="padding:10px 12px">ดูสรุป</button></div>`;
+  toast('บันทึกแล้ว');
+};
+$('#fDone').onclick=ev=>{const b=ev.target.closest('[data-go]');if(!b||!saved)return;const g=b.dataset.go;
+  if(g==='cal'){viewY=saved.y;viewM=saved.m;selDay=saved.d}
+  if(g==='sum'){per='month';pY=saved.y;pMon=saved.m;$$('#pseg button').forEach(x=>x.classList.toggle('on',x.dataset.p==='month'));$('#pY').value=pY;$('#pMon').value=pMon}
+  if(g==='all'){fY='0';fM='0';$('#q').value='';$('#fYs').value='0';$('#fMon').value='0'}
+  render();go(g)};
+// เพิ่มหมวดหมู่/บัญชีจากหน้าฟอร์ม
+$$('#v-form [data-add]').forEach(b=>b.onclick=()=>{const r=$('#fAdd'+b.dataset.add),open=r.style.display==='none';r.style.display=open?'flex':'none';if(open)r.querySelector('input').focus()});
+function fAddItem(k){
+  const r=$('#fAdd'+k),inp=r.querySelectorAll('input'),n=inp[0].value.trim();
+  if(!n)return inp[0].focus();
+  let dup=false;
+  if(k==='acct'){dup=accts.includes(n);if(!dup)accts.push(n)}
+  else{dup=getCats(k).some(c=>c[0]===n);if(!dup)CUS[k].push([n,Array.from((inp[1].value||'').trim())[0]||'🔖',PAL[CUS[k].length%PAL.length]])}
+  persist();fillForm();
+  $(k==='acct'?'#fAcct':k==='inc'?'#fIncCat':'#fExpCat').value=n;
+  inp.forEach(i=>i.value='');r.style.display='none';fPreview();
+  toast(dup?`มี "${n}" อยู่แล้ว เลือกให้แล้ว`:`เพิ่ม "${n}" แล้ว`);
+}
+$$('#v-form [data-ok]').forEach(b=>{b.onclick=()=>fAddItem(b.dataset.ok);b.closest('.acc').addEventListener('keydown',e=>{if(e.key==='Enter')fAddItem(b.dataset.ok)})});
+fillForm();
 render();
 </script>
 </body>
